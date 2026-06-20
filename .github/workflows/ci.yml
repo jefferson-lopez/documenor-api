@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Compile Python files
+        run: python -m compileall main.py app alembic
+
+      - name: Validate shell scripts
+        run: bash -n scripts/*.sh
+
+      - name: Generate Alembic SQL offline
+        env:
+          DATABASE_URL: postgresql+psycopg://user:password@localhost:5432/documenor
+        run: alembic upgrade head --sql >/tmp/documenor-alembic.sql
+
+      - name: SQLite smoke test
+        env:
+          MASTER_KEY: MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=
+          JWT_SECRET_KEY: ci-secret
+          DATABASE_URL: sqlite:///./data/ci-documenor.db
+          AUTO_CREATE_SQLITE_TABLES: "true"
+          EMBEDDING_DIMENSIONS: "1536"
+          STORAGE_BACKEND: local
+        run: python scripts/smoke_sqlite.py

@@ -1,23 +1,32 @@
+from __future__ import annotations
+
 from fastapi import FastAPI
-from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI()
+from app.api import auth, categories, documents, health, search
+from app.core.config import get_settings
+from app.db.init_db import init_db
 
-class Item(BaseModel):
-    name: str
-    price: float
-    is_offer: bool | None = None
+settings = get_settings()
+
+app = FastAPI(title=settings.app_name)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in settings.cors_origins.split(",")],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
-@app.get("/")
-def read_root():
-    return {"Hello": "World"}
+@app.on_event("startup")
+def on_startup() -> None:
+    init_db()
 
 
-@app.get("/items/{item_id}")
-def read_item(item_id: int, q: str | None = None):
-    return {"item_id": item_id, "q": q}
-
-@app.put("/items/{item_id}")
-def update_item(item_id: int, item: Item):
-    return {"item_name": item.name, "item_id": item_id}
+app.include_router(health.router)
+app.include_router(auth.router)
+app.include_router(documents.router)
+app.include_router(search.router)
+app.include_router(categories.router)

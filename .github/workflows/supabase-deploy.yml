@@ -1,0 +1,74 @@
+name: supabase-deploy
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "supabase/**"
+      - "scripts/check_supabase_infra.*"
+      - "scripts/setup_supabase.sh"
+      - ".github/workflows/supabase-deploy.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    env:
+      RUN_SUPABASE_SMOKE_TESTS: ${{ secrets.RUN_SUPABASE_SMOKE_TESTS }}
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link Supabase project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+
+      - name: Deploy Supabase infrastructure migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "${SUPABASE_DB_URL:-}" ]; then
+            if [[ "$SUPABASE_DB_URL" == *"pooler."* ]] || [[ "$SUPABASE_DB_URL" == *":6543"* ]]; then
+              echo "SUPABASE_DB_URL appears to be a pooler URL; using linked project connection."
+              supabase db push
+            else
+              echo "Using direct DB URL for Supabase infrastructure deploy."
+              supabase db push --db-url "$SUPABASE_DB_URL"
+            fi
+          else
+            echo "Using linked project connection for Supabase infrastructure deploy."
+            supabase db push
+          fi
+
+      - name: Install PostgreSQL client
+        if: ${{ env.RUN_SUPABASE_SMOKE_TESTS == 'true' }}
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Verify Supabase infrastructure
+        if: ${{ env.RUN_SUPABASE_SMOKE_TESTS == 'true' }}
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash scripts/check_supabase_infra_ci.sh
+
+      - name: Trigger Render deploy
+        if: ${{ env.RENDER_DEPLOY_HOOK_URL != '' }}
+        run: curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
