@@ -2,7 +2,7 @@ services:
   - type: web
     name: documenor-api
     runtime: python
-    plan: starter
+    plan: free
     region: oregon
     buildCommand: pip install -r requirements.txt
     preDeployCommand: alembic upgrade head
