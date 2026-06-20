@@ -80,8 +80,7 @@ NO cambies `MASTER_KEY` después de tener documentos guardados. Esa key protege 
 3. Si lo haces manualmente usa:
 
 ```bash
-Build Command: pip install -r requirements.txt
-Pre-Deploy Command: alembic upgrade head
+Build Command: pip install -r requirements.txt && alembic upgrade head
 Start Command: uvicorn main:app --host 0.0.0.0 --port $PORT
 Health Check Path: /ready
 ```
@@ -135,7 +134,7 @@ Notas:
 
 - `RENDER_DEPLOY_HOOK_URL` es opcional, pero recomendado si quieres que el push dispare el deploy de Render después de preparar Supabase.
 - `SUPABASE_DB_URL` debe ser conexión directa cuando sea posible. El workflow evita usar URLs de pooler para migraciones si detecta `pooler.` o puerto `6543`.
-- Render sigue ejecutando `alembic upgrade head`; GitHub Actions solo prepara infraestructura Supabase.
+- Render Free no soporta `preDeployCommand`, así que este proyecto ejecuta `alembic upgrade head` dentro del `buildCommand`. GitHub Actions solo prepara infraestructura Supabase.
 
 También existe `.github/workflows/ci.yml`, que en cada PR/push valida:
 

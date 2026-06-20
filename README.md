@@ -121,4 +121,4 @@ Puntos críticos:
 - `STORAGE_BACKEND=supabase` en Render.
 - `SUPABASE_SERVICE_ROLE_KEY` solo en el servidor, nunca en la app móvil.
 - El bucket `documents` debe ser privado.
-- Render ejecuta `alembic upgrade head` antes de arrancar la API y usa `/ready` para verificar conexión a DB/Supabase.
+- Render Free ejecuta `alembic upgrade head` dentro del build antes de arrancar la API y usa `/ready` para verificar conexión a DB/Supabase.
