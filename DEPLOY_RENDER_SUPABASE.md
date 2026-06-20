@@ -48,12 +48,14 @@ Puedes verificar infraestructura con:
 Render usará `render.yaml`, pero debes cargar secretos manualmente:
 
 ```env
-DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:PORT/DATABASE
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DATABASE
 MASTER_KEY=<base64 de 32 bytes>
 SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
 CORS_ORIGINS=https://tu-app.com
 ```
+
+La app normaliza `postgresql://` a `postgresql+psycopg://` automáticamente para usar el driver moderno `psycopg`.
 
 Variables ya definidas en `render.yaml`:
 

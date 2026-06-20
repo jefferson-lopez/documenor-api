@@ -53,7 +53,13 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]
+    settings = Settings()  # type: ignore[call-arg]
+    # Supabase and many hosts expose PostgreSQL URLs as `postgresql://...`.
+    # SQLAlchemy maps that default URL to psycopg2. This project uses psycopg 3,
+    # so normalize the URL unless the driver is already explicit.
+    if settings.database_url.startswith("postgresql://"):
+        settings.database_url = settings.database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return settings
 
 
 def ensure_runtime_dirs() -> None:

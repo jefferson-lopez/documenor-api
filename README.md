@@ -118,6 +118,8 @@ La guía completa está en [`DEPLOY_RENDER_SUPABASE.md`](./DEPLOY_RENDER_SUPABAS
 
 Puntos críticos:
 
+- La app acepta `postgresql://` de Supabase/Render y lo normaliza a `postgresql+psycopg://`.
+
 - `STORAGE_BACKEND=supabase` en Render.
 - `SUPABASE_SERVICE_ROLE_KEY` solo en el servidor, nunca en la app móvil.
 - El bucket `documents` debe ser privado.
